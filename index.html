@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Database Workshop - Day 1: SQLite3 Basics</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060608;
+    --surface: #0b0d0f;
+    --border: #1c1f24;
+    --accent: #00d9ff;
+    --accent2: #30d158;
+    --accent3: #ffd60a;
+    --text: #d1d5db;
+    --muted: #4b5563;
+    --slide-w: 900px;
+    --slide-h: 540px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Barlow', sans-serif;
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    background-image:
+      radial-gradient(ellipse at 100% 0%, rgba(0,217,255,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 0% 100%, rgba(48,209,88,0.04) 0%, transparent 50%);
+  }
+
+  .workshop-header {
+    width: 100%;
+    max-width: var(--slide-w);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .workshop-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .day-badge {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    padding: 0.3rem 0.9rem;
+    letter-spacing: 0.15em;
+    font-weight: 700;
+  }
+
+  .stage { width: 100%; max-width: var(--slide-w); }
+
+  .slide {
+    width: 100%;
+    min-height: var(--slide-h);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2.8rem 3.2rem;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    animation: glitch-in 0.3s ease forwards;
+  }
+  .slide.active { display: flex; }
+
+  @keyframes glitch-in {
+    0%   { opacity: 0; clip-path: inset(20% 0 80% 0); }
+    40%  { opacity: 0.7; clip-path: inset(0% 0 0% 0); }
+    100% { opacity: 1; clip-path: inset(0% 0 0% 0); }
+  }
+
+  .slide::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.06) 2px,
+      rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+  }
+
+  .slide::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--accent), transparent 80%);
+  }
+
+  .slide-number {
+    position: absolute;
+    top: 1.4rem; right: 2rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+  }
+
+  .section-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.9rem;
+  }
+
+  .slide-title {
+    font-size: 2.9rem;
+    font-weight: 900;
+    line-height: 1.05;
+    color: #fff;
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+  }
+  .slide-title .hl { color: var(--accent); }
+  .slide-subtitle { font-size: 0.95rem; color: var(--muted); line-height: 1.7; max-width: 500px; }
+  .slide-meta { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+  .meta-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: #000;
+    background: var(--accent);
+    padding: 0.3rem 0.7rem;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+  }
+
+  .slide-h2 { font-size: 2rem; font-weight: 900; color: #fff; margin-bottom: 1.3rem; text-transform: uppercase; }
+
+  .bullet { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+  .bullet li {
+    display: flex; gap: 0.8rem; font-size: 0.9rem; color: var(--text); line-height: 1.5; align-items: flex-start;
+  }
+  .bullet li::before { content: '>>'; font-family: 'Share Tech Mono', monospace; color: var(--accent); font-size: 0.75rem; flex-shrink: 0; padding-top: 0.15rem; }
+
+  .code-box {
+    background: #070a0f;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: #60a5fa;
+    line-height: 1.8;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 0.8rem 0;
+  }
+
+  .output-box {
+    background: #000;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    padding: 1rem 1.2rem;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: #22c55e;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+    margin: 0.6rem 0;
+  }
+
+  .infobox {
+    background: rgba(0,217,255,.05);
+    border: 1px solid rgba(0,217,255,.15);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.2rem;
+  }
+  .infobox .label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+  }
+  .infobox p { font-size: 0.85rem; color: #cbd5e1; line-height: 1.6; }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin: 1rem 0;
+  }
+  .step {
+    display: flex;
+    gap: 0.9rem;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    line-height: 1.5;
+    align-items: flex-start;
+  }
+  .sn {
+    background: var(--accent);
+    color: #000;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    font-weight: 700;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: .08rem;
+  }
+
+  .demo-box {
+    background: rgba(0,217,255,.05);
+    border: 1px solid rgba(0,217,255,.15);
+    border-left: 3px solid var(--accent);
+    padding: 1.1rem 1.3rem;
+    margin: 0.8rem 0;
+  }
+  .demo-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 0.5rem;
+  }
+  .demo-box p { font-size: 0.85rem; color: var(--text); line-height: 1.6; }
+
+  .agenda { display: flex; flex-direction: column; gap: 0.7rem; }
+  .ag-row { display: flex; gap: 1rem; align-items: flex-start; }
+  .ag-diamond {
+    width: 8px; height: 8px;
+    border: 1.5px solid var(--accent);
+    transform: rotate(45deg);
+    flex-shrink: 0;
+    margin-top: 0.3rem;
+  }
+  .ag-text { flex: 1; }
+  .ag-text strong { font-size: 0.88rem; color: #e5e7eb; display: block; margin-bottom: 0.15rem; }
+  .ag-text span { font-size: 0.78rem; color: var(--muted); }
+
+  .assign-box {
+    background: rgba(48,209,88,0.05);
+    border: 1px solid rgba(48,209,88,0.2);
+    border-left: 3px solid var(--accent2);
+    padding: 1.3rem 1.5rem;
+  }
+  .assign-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--accent2);
+    letter-spacing: 0.15em;
+    margin-bottom: 0.8rem;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+
+  .nav {
+    width: 100%;
+    max-width: var(--slide-w);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+  }
+  .nav-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.6rem 1.3rem;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+  .nav-btn:disabled:hover { border-color: var(--border); color: var(--text); }
+  .progress-bar { flex: 1; height: 2px; background: var(--border); margin: 0 1.5rem; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+  .slide-counter { font-family: 'Share Tech Mono', monospace; font-size: 0.62rem; color: var(--muted); min-width: 45px; text-align: right; }
+
+  .card {
+    background: #0d0f11;
+    border: 1px solid var(--border);
+    padding: 0.9rem 1rem;
+    margin: 0.5rem 0;
+  }
+  .card strong { color: var(--accent); font-size: 0.88rem; }
+  .card p { font-size: 0.85rem; color: #94a3b8; margin-top: 0.3rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="workshop-header">
+  <div>
+    <div class="workshop-label">Database Management with SQLite3</div>
+    <div style="font-size:0.8rem;color:var(--muted);margin-top:0.3rem;">Mr. Grande's Computer Science Summer 2026</div>
+  </div>
+  <div class="day-badge">DAY 1</div>
+</div>
+
+<div class="stage">
+
+  <div class="slide active" id="slide-1">
+    <div class="slide-number">01 / 35</div>
+    <div class="section-tag">Welcome</div>
+    <h1 class="slide-title">Databases &<br>SQL Basics<br><span class="hl">with SQLite3</span></h1>
+    <p class="slide-subtitle">Learn how to organize, store, and retrieve data like a real software engineer. Everything runs on your computer. No setup headaches. This is the foundation of modern software.</p>
+  </div>
+
+  <div class="slide" id="slide-2">
+    <div class="slide-number">02 / 35</div>
+    <div class="section-tag">Objectives</div>
+    <h2 class="slide-h2">What You Will Learn</h2>
+    <ul class="bullet">
+      <li>Understand what a database is and why every company uses them</li>
+      <li>Know the difference between relational and non-relational databases</li>
+      <li>Learn database design principles and why they matter</li>
+      <li>Set up SQLite3 on your computer</li>
+      <li>Create your first database, tables, and relationships</li>
+      <li>Insert, retrieve, and manipulate data with SQL</li>
+      <li>Master SELECT queries to view and filter data</li>
+      <li>Understand data types, constraints, and best practices</li>
+    </ul>
+  </div>
+
+  <div class="slide" id="slide-3">
+    <div class="slide-number">03 / 35</div>
+    <div class="section-tag">Why Databases Matter</div>
+    <h2 class="slide-h2">The World Runs on Databases</h2>
+    <div class="two-col">
+      <div>
+        <ul class="bullet">
+          <li>Netflix: 200 million users. Millions of movies. Billions of watch events. All in databases.</li>
+          <li>Banks: Trillions of dollars in transactions. Every penny tracked in databases.</li>
+          <li>Google: Billions of web pages indexed. Billions of searches per day. Databases.</li>
+          <li>Your phone: Every contact, photo, message backed by a database.</li>
+          <li>Every app you use: Behind the scenes, a database stores your data.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="infobox">
+          <div class="label">THE SIMPLE VERSION</div>
+          <p>A database is a smart file that stores information. Smart because it organizes data, finds data instantly, prevents errors, and handles millions of records.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-4">
+    <div class="slide-number">04 / 35</div>
+    <div class="section-tag">Core Concept</div>
+    <h2 class="slide-h2">What Is a Database?</h2>
+    <div class="two-col">
+      <div>
+        <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">A database is an organized collection of data stored in tables. Think of it like Excel sheets but with superpowers.</p>
+        <div class="card">
+          <strong>Table = Spreadsheet</strong>
+          <p>Rows are records. Columns are fields. Students table: each row is one student, columns are name, age, grade.</p>
+        </div>
+        <div class="card">
+          <strong>Row = Record</strong>
+          <p>One entry. Student Alice: name=Alice, age=12, grade=6th</p>
+        </div>
+        <div class="card">
+          <strong>Column = Field</strong>
+          <p>Category of information. All names go in name column. All ages in age column.</p>
+        </div>
+      </div>
+      <div>
+        <div class="infobox">
+          <div class="label">WHY DATABASES BEAT EXCEL</div>
+          <p><strong>Speed:</strong> Find 1,000,000 records instantly. Excel would freeze. <strong>Accuracy:</strong> Prevent invalid data. <strong>Relationships:</strong> Connect multiple tables. <strong>Scale:</strong> Millions of records no problem. <strong>Security:</strong> Control who accesses what data.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-5">
+    <div class="slide-number">05 / 35</div>
+    <div class="section-tag">Core Concept</div>
+    <h2 class="slide-h2">Relational vs Non-Relational</h2>
+    <div class="two-col">
+      <div>
+        <div class="infobox">
+          <div class="label">RELATIONAL</div>
+          <p>Data in tables with rows and columns. Tables connect to each other via foreign keys. Use SQL language. Examples: SQLite, MySQL, PostgreSQL, Microsoft SQL Server. Best for: business apps, banks, structured data with relationships.</p>
+        </div>
+      </div>
+      <div>
+        <div class="infobox">
+          <div class="label">NON-RELATIONAL</div>
+          <p>Data as documents or key-value pairs. Flexible structure. Examples: MongoDB, Firebase, Redis. Best for: social media, real-time data, unstructured content, rapid prototyping.</p>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1.2rem;">Learn relational first (SQL). Most companies still use relational databases. Skills transfer directly to MySQL, PostgreSQL, SQL Server.</p>
+  </div>
+
+  <div class="slide" id="slide-6">
+    <div class="slide-number">06 / 35</div>
+    <div class="section-tag">Database Design</div>
+    <h2 class="slide-h2">Good Design Principles</h2>
+    <ul class="bullet">
+      <li>Plan before you build: Draw out your tables on paper. What data do you need? What relationships? Bad design costs time later.</li>
+      <li>Normalization: Organize data to reduce duplication. Store each piece of info only once. If name changes, update once and everywhere updates.</li>
+      <li>Primary Keys: Every table needs a unique identifier. Usually an auto-incrementing integer (1, 2, 3...). No two rows can have same ID.</li>
+      <li>Data Types Matter: Store birthdate as DATE, not TEXT. Ages as INTEGER, not TEXT. Wrong types cause errors and slow queries.</li>
+      <li>Constraints: NOT NULL means required. UNIQUE means no duplicates. DEFAULT gives a default value. These prevent garbage data.</li>
+      <li>Relationships: Foreign keys connect tables. Student table links to Courses table. This prevents duplication and keeps data consistent.</li>
+    </ul>
+  </div>
+
+  <div class="slide" id="slide-7">
+    <div class="slide-number">07 / 35</div>
+    <div class="section-tag">Why SQLite3?</div>
+    <h2 class="slide-h2">SQLite3 Advantages</h2>
+    <ul class="bullet">
+      <li>Lightweight: Entire database is one file. No server needed. No installation headaches.</li>
+      <li>Free: Open source. No licensing costs. Used by billions of devices.</li>
+      <li>Everywhere: Phones, browsers, cars, IoT devices. SQLite is the most deployed database engine in the world.</li>
+      <li>Beginner-friendly: Simple commands. Immediate results. Visual feedback. Great for learning.</li>
+      <li>Powerful: Same SQL language as MySQL, PostgreSQL, SQL Server. Handles millions of rows. Used by Google, Apple, Adobe.</li>
+      <li>No configuration: Just create the file. No daemons, no ports, no user management to set up.</li>
+    </ul>
+    <div class="infobox" style="margin-top:1rem;">
+      <div class="label">CAREER PATH</div>
+      <p>Learn SQLite now. Move to MySQL or PostgreSQL for bigger projects. Skills transfer directly. You are learning the language of databases.</p>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-8">
+    <div class="slide-number">08 / 35</div>
+    <div class="section-tag">Setup</div>
+    <h2 class="slide-h2">Install SQLite3</h2>
+    <div class="steps">
+      <div class="step"><div class="sn">1</div>
+        <div>
+          <strong>Windows:</strong> Download from sqlite.org/download. Add to PATH. Or use Windows Terminal if recent version.
+        </div>
+      </div>
+      <div class="step"><div class="sn">2</div>
+        <div>
+          <strong>Mac:</strong> Open Terminal. Type: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">brew install sqlite3</code>
+        </div>
+      </div>
+      <div class="step"><div class="sn">3</div>
+        <div>
+          <strong>Linux:</strong> Type: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">sudo apt-get install sqlite3</code>
+        </div>
+      </div>
+      <div class="step"><div class="sn">4</div>
+        <div>
+          <strong>Verify:</strong> Open terminal and type <code style="background:#1c1f24;padding:0.2rem 0.4rem;">sqlite3 -version</code>. Should show version number.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-9">
+    <div class="slide-number">09 / 35</div>
+    <div class="section-tag">Activity 1</div>
+    <h2 class="slide-h2">Activity: Create Your First Database</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Let's create a database file and explore basic commands.</p>
+    <div class="demo-box">
+      <div class="demo-label">TYPE THIS IN YOUR TERMINAL</div>
+    </div>
+    <div class="code-box">sqlite3 workshop.db</div>
+    <p style="font-size:0.85rem;color:#cbd5e1;margin:0.8rem 0;">This creates <code style="background:#1c1f24;padding:0.2rem 0.4rem;">workshop.db</code> and opens it. You are now inside SQLite3. The prompt changes to <code style="background:#1c1f24;padding:0.2rem 0.4rem;">sqlite></code></p>
+    <div class="demo-box">
+      <div class="demo-label">Key Commands</div>
+      <p><code style="background:#1c1f24;padding:0.2rem 0.4rem;">.help</code> shows all commands. <code style="background:#1c1f24;padding:0.2rem 0.4rem;">.exit</code> quits SQLite. Commands starting with . are SQLite commands. SQL commands do not start with .</p>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-10">
+    <div class="slide-number">10 / 35</div>
+    <div class="section-tag">Activity 2</div>
+    <h2 class="slide-h2">Activity: Explore Basic Commands</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">You are inside SQLite3. Let's explore the database structure. TYPE THESE COMMANDS:</p>
+    <div class="steps">
+      <div class="step"><div class="sn">1</div>Type <code style="background:#1c1f24;padding:0.2rem 0.4rem;">.databases</code> - See all databases connected</div>
+      <div class="step"><div class="sn">2</div>Type <code style="background:#1c1f24;padding:0.2rem 0.4rem;">.tables</code> - See all tables (empty now)</div>
+      <div class="step"><div class="sn">3</div>Type <code style="background:#1c1f24;padding:0.2rem 0.4rem;">.schema</code> - See table structures (nothing yet)</div>
+      <div class="step"><div class="sn">4</div>Type <code style="background:#1c1f24;padding:0.2rem 0.4rem;">.help</code> - See every command available</div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">Note: Commands starting with . are SQLite meta-commands. SQL commands are different (CREATE, SELECT, INSERT, etc).</p>
+  </div>
+
+  <div class="slide" id="slide-11">
+    <div class="slide-number">11 / 35</div>
+    <div class="section-tag">Core Concept</div>
+    <h2 class="slide-h2">SQL Data Types</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="card">
+        <strong>INTEGER</strong>
+        <p>Whole numbers. Age, ID, count. Examples: 25, 1000, -50</p>
+      </div>
+      <div class="card">
+        <strong>TEXT</strong>
+        <p>Words and sentences. Names, emails, descriptions. Examples: 'Alice', 'alice@gmail.com'</p>
+      </div>
+      <div class="card">
+        <strong>REAL</strong>
+        <p>Decimal numbers. Price, temperature, GPA. Examples: 9.99, 98.6, 3.5</p>
+      </div>
+      <div class="card">
+        <strong>DATE</strong>
+        <p>Dates. Birthdate, event date. Format: YYYY-MM-DD. Example: 2008-06-15</p>
+      </div>
+      <div class="card">
+        <strong>BLOB</strong>
+        <p>Binary data. Images, files, video. Not common for beginners.</p>
+      </div>
+      <div class="card">
+        <strong>PRIMARY KEY</strong>
+        <p>Unique identifier. Every table needs one. Usually INTEGER that auto-increments (1, 2, 3...).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-12">
+    <div class="slide-number">12 / 35</div>
+    <div class="section-tag">Core Concept</div>
+    <h2 class="slide-h2">Constraints: Data Quality</h2>
+    <div class="card">
+      <strong>NOT NULL</strong>
+      <p>Field is required. Every row must have a value. Example: name NOT NULL means you cannot create student without a name.</p>
+    </div>
+    <div class="card">
+      <strong>UNIQUE</strong>
+      <p>No duplicates allowed. Example: email UNIQUE means two students cannot have same email.</p>
+    </div>
+    <div class="card">
+      <strong>DEFAULT</strong>
+      <p>Provide a default value if not specified. Example: grade TEXT DEFAULT '6th' means new students default to 6th grade unless specified.</p>
+    </div>
+    <div class="card">
+      <strong>CHECK</strong>
+      <p>Validate data before storing. Example: CHECK (age >= 0) means age cannot be negative.</p>
+    </div>
+    <div class="card">
+      <strong>FOREIGN KEY</strong>
+      <p>Link to another table. Example: course_id INTEGER FOREIGN KEY references courses table. Prevents orphaned data.</p>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">Constraints prevent garbage data. They enforce rules at database level, not in your code. This is important.</p>
+  </div>
+
+  <div class="slide" id="slide-13">
+    <div class="slide-number">13 / 35</div>
+    <div class="section-tag">Activity 3</div>
+    <h2 class="slide-h2">Activity: Create Your First Table</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">You are still in SQLite3. TYPE THIS COMMAND to create a students table:</p>
+    <div class="code-box">CREATE TABLE students (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    age INTEGER,
+    grade TEXT
+);</div>
+    <div class="demo-box" style="margin-top:1rem;">
+      <div class="demo-label">What This Means</div>
+      <p><code style="background:#1c1f24;padding:0.2rem 0.4rem;">CREATE TABLE students</code>: Make a table named students. <code style="background:#1c1f24;padding:0.2rem 0.4rem;">id INTEGER PRIMARY KEY</code>: Each student gets unique auto-incrementing ID. <code style="background:#1c1f24;padding:0.2rem 0.4rem;">name TEXT NOT NULL</code>: Name is required. <code style="background:#1c1f24;padding:0.2rem 0.4rem;">age INTEGER</code>: Age as whole number. <code style="background:#1c1f24;padding:0.2rem 0.4rem;">grade TEXT</code>: Grade as text.</p>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-14">
+    <div class="slide-number">14 / 35</div>
+    <div class="section-tag">Activity 4</div>
+    <h2 class="slide-h2">Activity: Insert Your First Data</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Table exists. Now TYPE THESE COMMANDS to add student data:</p>
+    <div class="code-box">INSERT INTO students (name, age, grade) 
+VALUES ('Alice', 12, '6th');
+
+INSERT INTO students (name, age, grade) 
+VALUES ('Bob', 13, '7th');
+
+INSERT INTO students (name, age, grade) 
+VALUES ('Charlie', 12, '6th');
+
+INSERT INTO students (name, age, grade) 
+VALUES ('Diana', 14, '8th');
+
+INSERT INTO students (name, age, grade) 
+VALUES ('Evan', 13, '7th');</div>
+    <div class="demo-box" style="margin-top:1rem;">
+      <div class="demo-label">Key Point</div>
+      <p>You do not specify ID. SQLite auto-assigns 1, 2, 3, 4, 5 because PRIMARY KEY auto-increments. This ensures no duplicate IDs ever.</p>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-15">
+    <div class="slide-number">15 / 35</div>
+    <div class="section-tag">Activity 5</div>
+    <h2 class="slide-h2">Activity: View All Your Data</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Now TYPE THIS COMMAND to see everything you just added:</p>
+    <div class="code-box">SELECT * FROM students;</div>
+    <p style="font-size:0.85rem;color:#cbd5e1;margin:0.8rem 0;">Your output should look like this:</p>
+    <div class="output-box">1|Alice|12|6th
+2|Bob|13|7th
+3|Charlie|12|6th
+4|Diana|14|8th
+5|Evan|13|7th</div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">Congratulations! You created a database, built a table, inserted data, and retrieved it. You just used SQL like a real engineer.</p>
+  </div>
+
+  <div class="slide" id="slide-16">
+    <div class="slide-number">16 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT: View All Data (Different Ways)</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">Same data, different views. Try each command in SQLite:</p>
+    <div class="demo-box">
+      <div class="demo-label">See Everything (All Columns, All Rows)</div>
+    </div>
+    <div class="code-box">SELECT * FROM students;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> All 5 students with all 4 columns (id, name, age, grade)</p>
+    <div class="demo-box">
+      <div class="demo-label">See Only Specific Columns</div>
+    </div>
+    <div class="code-box">SELECT name, age FROM students;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> Alice|12, Bob|13, Charlie|12, Diana|14, Evan|13 (no id or grade)</p>
+  </div>
+
+  <div class="slide" id="slide-17">
+    <div class="slide-number">17 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with WHERE: Filter Your Data</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">WHERE lets you find specific records. Try these commands:</p>
+    <div class="demo-box">
+      <div class="demo-label">Find All 6th Graders</div>
+    </div>
+    <div class="code-box">SELECT * FROM students WHERE grade = '6th';</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 1|Alice|12|6th, 3|Charlie|12|6th (only two rows match)</p>
+    <div class="demo-box">
+      <div class="demo-label">Find All Students Age 13</div>
+    </div>
+    <div class="code-box">SELECT * FROM students WHERE age = 13;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 2|Bob|13|7th, 5|Evan|13|7th (two students age 13)</p>
+  </div>
+
+  <div class="slide" id="slide-18">
+    <div class="slide-number">18 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with Comparison Operators</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">Use these symbols to compare: = (equal), &gt; (greater), &lt; (less), != (not equal), &gt;= (greater or equal), &lt;= (less or equal)</p>
+    <div class="demo-box">
+      <div class="demo-label">Find All Students Older Than 12</div>
+    </div>
+    <div class="code-box">SELECT * FROM students WHERE age > 12;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 2|Bob|13|7th, 4|Diana|14|8th, 5|Evan|13|7th (three students age 13 or 14)</p>
+    <div class="demo-box">
+      <div class="demo-label">Find Students Age 14 or Older</div>
+    </div>
+    <div class="code-box">SELECT name, age FROM students WHERE age >= 14;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> Diana|14 (only Diana)</p>
+  </div>
+
+  <div class="slide" id="slide-19">
+    <div class="slide-number">19 / 35</div>
+    <div class="section-tag">Activity 6</div>
+    <h2 class="slide-h2">Activity: Write Your Own WHERE Queries</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Try these on your own. TYPE EACH COMMAND and see what you get:</p>
+    <div class="steps">
+      <div class="step"><div class="sn">1</div>Find all 7th graders: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE grade = '7th';</code></div>
+      <div class="step"><div class="sn">2</div>Find students younger than 13: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE age < 13;</code></div>
+      <div class="step"><div class="sn">3</div>Find student named Alice: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE name = 'Alice';</code></div>
+      <div class="step"><div class="sn">4</div>Find students NOT in 6th grade: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE grade != '6th';</code></div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">Pause and try each. Report back what you see.</p>
+  </div>
+
+  <div class="slide" id="slide-20">
+    <div class="slide-number">20 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with ORDER BY: Sort Your Data</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">ORDER BY arranges results. ASC (ascending) goes low to high. DESC (descending) goes high to low.</p>
+    <div class="demo-box">
+      <div class="demo-label">Sort By Age (Youngest First)</div>
+    </div>
+    <div class="code-box">SELECT * FROM students ORDER BY age ASC;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> Alice and Charlie (age 12) first, then Bob and Evan (age 13), then Diana (age 14)</p>
+    <div class="demo-box">
+      <div class="demo-label">Sort By Age (Oldest First)</div>
+    </div>
+    <div class="code-box">SELECT * FROM students ORDER BY age DESC;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> Diana (age 14) first, then Bob and Evan (age 13), then Alice and Charlie (age 12)</p>
+  </div>
+
+  <div class="slide" id="slide-21">
+    <div class="slide-number">21 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with ORDER BY: Sort By Name</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">Sorting works with any column. Names sort alphabetically.</p>
+    <div class="demo-box">
+      <div class="demo-label">Sort By Name (A to Z)</div>
+    </div>
+    <div class="code-box">SELECT * FROM students ORDER BY name ASC;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> Alice, Bob, Charlie, Diana, Evan (alphabetical order)</p>
+    <div class="demo-box">
+      <div class="demo-label">Sort By Grade, Then Name</div>
+    </div>
+    <div class="code-box">SELECT * FROM students ORDER BY grade, name;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> First sorts by grade (6th, 7th, 8th). Within same grade, sorts by name.</p>
+  </div>
+
+  <div class="slide" id="slide-22">
+    <div class="slide-number">22 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with LIMIT: Top Results</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">LIMIT controls how many rows you get. Useful for big datasets.</p>
+    <div class="demo-box">
+      <div class="demo-label">Get Top 2 Oldest Students</div>
+    </div>
+    <div class="code-box">SELECT * FROM students 
+ORDER BY age DESC 
+LIMIT 2;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 4|Diana|14|8th and 2|Bob|13|7th (the 2 oldest)</p>
+    <div class="demo-box">
+      <div class="demo-label">Get First 3 Students</div>
+    </div>
+    <div class="code-box">SELECT * FROM students LIMIT 3;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> First 3 students (Alice, Bob, Charlie) in their original order</p>
+  </div>
+
+  <div class="slide" id="slide-23">
+    <div class="slide-number">23 / 35</div>
+    <div class="section-tag">Activity 7</div>
+    <h2 class="slide-h2">Activity: ORDER BY and LIMIT Queries</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Practice sorting and limiting. TYPE EACH COMMAND:</p>
+    <div class="steps">
+      <div class="step"><div class="sn">1</div>Sort by name alphabetically: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT name FROM students ORDER BY name;</code></div>
+      <div class="step"><div class="sn">2</div>Get the 3 youngest: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students ORDER BY age ASC LIMIT 3;</code></div>
+      <div class="step"><div class="sn">3</div>Get only 1 student: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students LIMIT 1;</code></div>
+      <div class="step"><div class="sn">4</div>Get 6th graders sorted by name: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE grade = '6th' ORDER BY name;</code></div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">Try each command. See what you get. This is real SQL.</p>
+  </div>
+
+  <div class="slide" id="slide-24">
+    <div class="slide-number">24 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with LIKE: Pattern Matching</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">LIKE finds partial matches. % means "any characters". _ means "one character".</p>
+    <div class="demo-box">
+      <div class="demo-label">Find Names Starting With "C"</div>
+    </div>
+    <div class="code-box">SELECT * FROM students WHERE name LIKE 'C%';</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 3|Charlie|12|6th (only Charlie starts with C)</p>
+    <div class="demo-box">
+      <div class="demo-label">Find Names Ending With "a"</div>
+    </div>
+    <div class="code-box">SELECT * FROM students WHERE name LIKE '%a';</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 1|Alice|12|6th, 4|Diana|14|8th (names ending in 'a')</p>
+  </div>
+
+  <div class="slide" id="slide-25">
+    <div class="slide-number">25 / 35</div>
+    <div class="section-tag">SELECT Queries</div>
+    <h2 class="slide-h2">SELECT with COUNT: Counting Records</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">COUNT() tells you how many records match. Very useful for large datasets.</p>
+    <div class="demo-box">
+      <div class="demo-label">Count Total Students</div>
+    </div>
+    <div class="code-box">SELECT COUNT(*) FROM students;</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 5 (you have 5 students total)</p>
+    <div class="demo-box">
+      <div class="demo-label">Count 6th Graders</div>
+    </div>
+    <div class="code-box">SELECT COUNT(*) FROM students WHERE grade = '6th';</div>
+    <p style="font-size:0.82rem;color:#cbd5e1;margin:0.6rem 0;"><strong>Result:</strong> 2 (Alice and Charlie are in 6th grade)</p>
+  </div>
+
+  <div class="slide" id="slide-26">
+    <div class="slide-number">26 / 35</div>
+    <div class="section-tag">Activity 8</div>
+    <h2 class="slide-h2">Activity: LIKE and COUNT Queries</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Practice pattern matching and counting. TYPE EACH COMMAND:</p>
+    <div class="steps">
+      <div class="step"><div class="sn">1</div>Find names with 'a' anywhere: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE name LIKE '%a%';</code></div>
+      <div class="step"><div class="sn">2</div>Find names with 5 letters: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE name LIKE '_____';</code></div>
+      <div class="step"><div class="sn">3</div>Count 7th graders: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT COUNT(*) FROM students WHERE grade = '7th';</code></div>
+      <div class="step"><div class="sn">4</div>Count students 13 or older: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT COUNT(*) FROM students WHERE age >= 13;</code></div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">Try each. This is powerful stuff.</p>
+  </div>
+
+  <div class="slide" id="slide-27">
+    <div class="slide-number">27 / 35</div>
+    <div class="section-tag">Activity 9</div>
+    <h2 class="slide-h2">Activity: Challenge Queries</h2>
+    <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1.2rem;">Now combine multiple ideas. These are harder. Give them a try:</p>
+    <div class="steps">
+      <div class="step"><div class="sn">1</div>Find all 7th graders sorted by age: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE grade = '7th' ORDER BY age;</code></div>
+      <div class="step"><div class="sn">2</div>Get the 2 oldest students' names only: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT name FROM students ORDER BY age DESC LIMIT 2;</code></div>
+      <div class="step"><div class="sn">3</div>Count how many students are age 12: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT COUNT(*) FROM students WHERE age = 12;</code></div>
+      <div class="step"><div class="sn">4</div>Find names starting with vowels: <code style="background:#1c1f24;padding:0.2rem 0.4rem;">SELECT * FROM students WHERE name LIKE 'A%' OR name LIKE 'E%';</code></div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">If you get stuck, raise your hand. We will work through it together.</p>
+  </div>
+
+  <div class="slide" id="slide-28">
+    <div class="slide-number">28 / 35</div>
+    <div class="section-tag">Best Practices</div>
+    <h2 class="slide-h2">Database Design Best Practices</h2>
+    <ul class="bullet">
+      <li>Plan the structure before creating tables. Bad design is hard to fix later.</li>
+      <li>Use meaningful table and column names. 'students' is clear. 'tbl_s' is not.</li>
+      <li>Keep data normalized. Do not duplicate data across tables. Store once, reference many times.</li>
+      <li>Always use PRIMARY KEY. No exceptions. Unique identifier is essential.</li>
+      <li>Use appropriate data types. Not everything is TEXT. Use INTEGER for numbers, DATE for dates.</li>
+      <li>Implement constraints. NOT NULL, UNIQUE, DEFAULT, CHECK. Let database enforce rules.</li>
+      <li>Index frequently searched columns. Makes queries faster. More on this later.</li>
+      <li>Backup your data. Databases fail. Always have backups.</li>
+    </ul>
+  </div>
+
+  <div class="slide" id="slide-29">
+    <div class="slide-number">29 / 35</div>
+    <div class="section-tag">Common Mistakes</div>
+    <h2 class="slide-h2">Avoid These Errors</h2>
+    <ul class="bullet">
+      <li>Storing all data in TEXT. Wrong data type causes errors and slow queries.</li>
+      <li>No PRIMARY KEY. Leads to duplicate records and data inconsistency.</li>
+      <li>Duplicating data. If student name changes, you have to update it everywhere.</li>
+      <li>Not using constraints. Garbage data gets in. Hard to clean up later.</li>
+      <li>Creating tables without thinking. Each table should represent one entity (students, courses, books).</li>
+      <li>Storing multiple values in one field. Age and grade in same field is bad. Separate columns.</li>
+      <li>Ignoring relationships. Tables should connect. One student takes multiple courses.</li>
+    </ul>
+  </div>
+
+  <div class="slide" id="slide-30">
+    <div class="slide-number">30 / 35</div>
+    <div class="section-tag">Real World Example</div>
+    <h2 class="slide-h2">Case Study: School Database</h2>
+    <div class="infobox" style="margin-bottom:1rem;">
+      <div class="label">THE PROBLEM</div>
+      <p>School stores student data in Excel. Works for 100 students. Fails at 10,000 students. Duplication of data. Slow searches. Errors.</p>
+    </div>
+    <div class="infobox">
+      <div class="label">THE SOLUTION</div>
+      <p>Build relational database: students table (id, name, email), courses table (id, name, teacher), enrollments table (student_id, course_id). Now update teacher name once, all students see it. Search 1 million records instantly. No duplicates.</p>
+    </div>
+    <p style="font-size:0.82rem;color:var(--accent);margin-top:1rem;">This is why databases matter. Excel fails at scale. Databases handle millions of records.</p>
+  </div>
+
+  <div class="slide" id="slide-31">
+    <div class="slide-number">31 / 35</div>
+    <div class="section-tag">Performance</div>
+    <h2 class="slide-h2">Performance Considerations</h2>
+    <ul class="bullet">
+      <li>Indexes speed up searches. If you frequently search by name, add INDEX on name column. Speeds up queries 100x.</li>
+      <li>Avoid SELECT *. Select only columns you need. Select name, grade instead of SELECT *. Faster, less data transfer.</li>
+      <li>Use WHERE to filter. Find students age 12. Do not load all students then filter in your code.</li>
+      <li>Proper data types matter. INTEGER is faster to search than TEXT for numbers.</li>
+      <li>Relationships matter. Foreign keys prevent data inconsistency. Without them, data gets corrupted.</li>
+      <li>Transactions matter. If multiple operations fail halfway, rollback all. Keep data consistent.</li>
+    </ul>
+  </div>
+
+  <div class="slide" id="slide-32">
+    <div class="slide-number">32 / 35</div>
+    <div class="section-tag">Key Concepts</div>
+    <h2 class="slide-h2">What You Learned</h2>
+    <ul class="bullet">
+      <li>Databases organize data into tables with rows and columns</li>
+      <li>Relational databases use SQL and connect tables together</li>
+      <li>SQLite3 is lightweight, free, and perfect for learning</li>
+      <li>Design matters: normalization, primary keys, constraints, relationships</li>
+      <li>CREATE TABLE defines structure, INSERT adds data, SELECT retrieves data</li>
+      <li>WHERE filters, ORDER BY sorts, LIMIT restricts, LIKE matches patterns, COUNT aggregates</li>
+      <li>Every table must have a PRIMARY KEY to uniquely identify rows</li>
+      <li>Constraints enforce data quality at database level</li>
+    </ul>
+  </div>
+
+  <div class="slide" id="slide-33">
+    <div class="slide-number">33 / 35</div>
+    <div class="section-tag">Homework</div>
+    <h2 class="slide-h2">Practice: Expand Your Database</h2>
+    <div class="assign-box">
+      <div class="assign-label">Due Tomorrow - Write Down Your Answers</div>
+      <p><strong>Task 1:</strong> Add 10 more students to your students table. Use realistic names and grades (6th-8th).</p>
+      <p style="margin-top:0.8rem;"><strong>Task 2:</strong> Run these SELECT queries and write down the RESULTS:</p>
+      <ul style="margin-left:1.5rem;margin-top:0.5rem;">
+        <li>SELECT COUNT(*) FROM students; (How many total?)</li>
+        <li>SELECT * FROM students ORDER BY age DESC LIMIT 1; (Oldest student?)</li>
+        <li>SELECT COUNT(*) FROM students WHERE grade = '6th'; (How many 6th graders?)</li>
+        <li>SELECT name FROM students WHERE age > 12 ORDER BY name; (Older students, sorted by name?)</li>
+      </ul>
+      <p style="margin-top:0.8rem;">Bring your written results tomorrow. Be ready to explain what each query does.</p>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-34">
+    <div class="slide-number">34 / 35</div>
+    <div class="section-tag">Homework Part 2</div>
+    <h2 class="slide-h2">Explore: Table Design Exercise</h2>
+    <div class="assign-box">
+      <div class="assign-label">Due End of Week</div>
+      <p><strong>Create a NEW table for courses.</strong> Think about what information a course needs: ID (primary key), course name, teacher name, grade level (6th, 7th, 8th).</p>
+      <p style="margin-top:0.8rem;"><strong>Write the CREATE TABLE statement on paper first.</strong> Think about: What columns? What data types? What constraints?</p>
+      <p style="margin-top:0.8rem;">Then build it in SQLite3. Insert 5 courses. Run SELECT * FROM courses to show the results.</p>
+    </div>
+  </div>
+
+  <div class="slide" id="slide-35">
+    <div class="slide-number">35 / 35</div>
+    <div class="section-tag">Reflection</div>
+    <h2 class="slide-h2">You Are Now a Database Builder</h2>
+    <p style="font-size:0.95rem;color:#e2e8f0;margin-bottom:1.2rem;">Seriously. Today you:</p>
+    <ul class="bullet">
+      <li>Understood database fundamentals and real-world scale</li>
+      <li>Learned design principles: normalization, keys, constraints</li>
+      <li>Installed SQLite3</li>
+      <li>Created a real database file and table</li>
+      <li>Inserted and viewed data with SELECT</li>
+      <li>Filtered data with WHERE</li>
+      <li>Sorted data with ORDER BY</li>
+      <li>Limited results with LIMIT</li>
+      <li>Matched patterns with LIKE</li>
+      <li>Counted records with COUNT</li>
+      <li>Combined multiple commands in one query</li>
+    </ul>
+    <p style="font-size:0.88rem;color:var(--muted);margin-top:1.5rem;">This is the foundation. Tomorrow you update and delete. Day 2 you filter more, aggregate data. Day 3 you create relationships between tables. This is real database work that companies pay good money for.</p>
+  </div>
+
+</div>
+
+<div class="nav">
+  <button class="nav-btn" id="prev-btn" onclick="changeSlide(-1)" disabled>PREV</button>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <div class="slide-counter" id="counter">1 / 35</div>
+  <button class="nav-btn" id="next-btn" onclick="changeSlide(1)">NEXT</button>
+</div>
+
+<script>
+  let current = 1;
+  const total = 35;
+  function changeSlide(dir) {
+    document.getElementById('slide-' + current).classList.remove('active');
+    current = Math.min(Math.max(current + dir, 1), total);
+    document.getElementById('slide-' + current).classList.add('active');
+    document.getElementById('prev-btn').disabled = current === 1;
+    document.getElementById('next-btn').disabled = current === total;
+    document.getElementById('counter').textContent = current + ' / ' + total;
+    document.getElementById('progress').style.width = ((current / total) * 100) + '%';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') changeSlide(-1);
+  });
+  document.getElementById('progress').style.width = ((1/total)*100) + '%';
+</script>
+</body>
+</html>
